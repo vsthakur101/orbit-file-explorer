@@ -6,6 +6,10 @@ export interface FsEntry {
   isDir: boolean;
   isSymlink: boolean;
   size: number | null;
+  /** Shallow (one-level) child count for directories; null for files. A real,
+   *  cheap proxy for "how big is this folder" until the Phase 4 recursive
+   *  scanner computes true aggregate size_bytes. */
+  childCount: number | null;
   modifiedAt: string | null;
   extension: string | null;
   kind: FileKind;

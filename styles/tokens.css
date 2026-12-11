@@ -58,6 +58,18 @@
   --file-config: #A3E635;
   --file-executable: #FB7185;
 
+  /* Graph (File Constellation) */
+  --graph-background: #0B1019;
+  --graph-grid-color: #263247;
+  --graph-grid-size: 24px;
+  --graph-edge-default: #526078;
+  --graph-edge-active: #8B9AFF;
+  --graph-edge-width: 1.5px;
+  --graph-node-background: #171D29;
+  --graph-node-border: #394358;
+  --graph-node-radius: 12px;
+  --graph-node-selected: #8B9AFF;
+
   /* Charts */
   --chart-1: #60A5FA;
   --chart-2: #A78BFA;

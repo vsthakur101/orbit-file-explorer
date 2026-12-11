@@ -4,10 +4,12 @@ import { Home, Folder, Share2, Database, History, Layers, HardDrive, Wifi, Disc 
 import type { Volume } from "@/types/volume";
 import { formatBytes } from "@/lib/format";
 
-const navItems = [
-  { label: "Home", icon: Home, shortcut: "" },
-  { label: "Explorer", icon: Folder, shortcut: "⌘1", active: true },
-  { label: "Constellation", icon: Share2, shortcut: "⌘2" },
+type Section = "explorer" | "constellation";
+
+const navItems: { label: string; icon: typeof Home; shortcut: string; section?: Section }[] = [
+  { label: "Home", icon: Home, shortcut: "", section: "explorer" },
+  { label: "Explorer", icon: Folder, shortcut: "⌘1", section: "explorer" },
+  { label: "Constellation", icon: Share2, shortcut: "⌘2", section: "constellation" },
   { label: "Storage", icon: Database, shortcut: "⌘3" },
   { label: "Timeline", icon: History, shortcut: "⌘4" },
   { label: "Workspaces", icon: Layers, shortcut: "›" },
@@ -19,7 +21,17 @@ function volumeIcon(kind: Volume["kind"]) {
   return HardDrive;
 }
 
-export function Sidebar({ volumes }: { volumes: Volume[] }) {
+export function Sidebar({
+  volumes,
+  activeSection,
+  onSelectSection,
+  onGoHome,
+}: {
+  volumes: Volume[];
+  activeSection: Section;
+  onSelectSection: (section: Section) => void;
+  onGoHome: () => void;
+}) {
   const internal = volumes.filter((v) => v.kind === "internal");
   const external = volumes.filter((v) => v.kind !== "internal");
   const boot = internal[0];
@@ -31,22 +43,32 @@ export function Sidebar({ volumes }: { volumes: Volume[] }) {
   return (
     <div className="w-[252px] shrink-0 bg-sidebar border-r border-border overflow-y-auto p-3 flex flex-col gap-3.5">
       <nav className="flex flex-col gap-0.5">
-        {navItems.map((item) => (
-          <button
-            key={item.label}
-            className={`flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-[13px] text-left transition-colors ${
-              item.active
-                ? "bg-gradient-to-r from-primary/20 to-secondary/10 text-foreground shadow-[inset_0_0_0_1px_rgba(139,154,255,0.35)]"
-                : "text-text-secondary hover:bg-surface-hover"
-            }`}
-          >
-            <item.icon size={16} className="shrink-0" />
-            <span className="flex-1">{item.label}</span>
-            {item.shortcut && (
-              <span className="font-mono text-[10px] text-disabled-foreground">{item.shortcut}</span>
-            )}
-          </button>
-        ))}
+        {navItems.map((item) => {
+          const isActive = item.section && item.section === activeSection && item.label !== "Home";
+          return (
+            <button
+              key={item.label}
+              onClick={() => {
+                if (item.label === "Home") onGoHome();
+                else if (item.section) onSelectSection(item.section);
+              }}
+              disabled={!item.section}
+              className={`flex items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-[13px] text-left transition-colors ${
+                isActive
+                  ? "bg-gradient-to-r from-primary/20 to-secondary/10 text-foreground shadow-[inset_0_0_0_1px_rgba(139,154,255,0.35)]"
+                  : item.section
+                    ? "text-text-secondary hover:bg-surface-hover"
+                    : "text-disabled-foreground cursor-default"
+              }`}
+            >
+              <item.icon size={16} className="shrink-0" />
+              <span className="flex-1">{item.label}</span>
+              {item.shortcut && (
+                <span className="font-mono text-[10px] text-disabled-foreground">{item.shortcut}</span>
+              )}
+            </button>
+          );
+        })}
       </nav>
 
       <div>

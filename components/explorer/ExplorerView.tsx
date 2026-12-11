@@ -99,7 +99,7 @@ function GridView({ entries, selectedPath, onSelect, onActivate }: ViewProps) {
           >
             <div
               className="w-11 h-11 rounded-lg flex items-center justify-center"
-              style={{ backgroundColor: `${color}22` }}
+              style={{ backgroundColor: `color-mix(in srgb, ${color} 13%, transparent)` }}
             >
               <Icon size={20} color={color} />
             </div>

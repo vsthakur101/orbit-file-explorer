@@ -25,12 +25,21 @@ export async function listDir(dirPath: string): Promise<FsEntry[]> {
       }
       const isDir = stat.isDirectory();
       const extension = !isDir && name.includes(".") ? name.split(".").pop()!.toLowerCase() : null;
+      let childCount: number | null = null;
+      if (isDir) {
+        try {
+          childCount = (await fs.readdir(entryPath)).length;
+        } catch {
+          childCount = null;
+        }
+      }
       return {
         name,
         path: entryPath,
         isDir,
         isSymlink,
         size: isDir ? null : stat.size,
+        childCount,
         modifiedAt: stat.mtime.toISOString(),
         extension,
         kind: classify(name, isDir),

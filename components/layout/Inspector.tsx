@@ -52,7 +52,7 @@ export function Inspector({
               return (
                 <div
                   className="w-14 h-14 rounded-xl flex items-center justify-center"
-                  style={{ backgroundColor: `${color}22` }}
+                  style={{ backgroundColor: `color-mix(in srgb, ${color} 13%, transparent)` }}
                 >
                   <Icon size={26} color={color} />
                 </div>
@@ -109,7 +109,7 @@ export function Inspector({
           </div>
 
           <div className="rounded-xl bg-background border border-dashed border-border p-3.5 text-[11.5px] text-disabled-foreground">
-            Storage breakdown and activity history arrive in Phase 3–4.
+            Storage breakdown and activity history arrive in Phase 4–5.
           </div>
         </>
       )}

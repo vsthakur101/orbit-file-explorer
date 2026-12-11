@@ -4,14 +4,16 @@
 
 A macOS file explorer web app. See [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) for the visual design system and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the technical plan and build phases.
 
-## Status: Phase 1 — Foundation
+## Status: Phase 3 — Constellation
 
-What's real in this slice:
+What's real:
 
 - The app shell (top bar, sidebar, toolbar, inspector, status bar), styled from the ORBIT design tokens.
 - **Live drive detection**: a `chokidar` watcher on `/Volumes` detects any external drive, USB/SSD, network share, or mounted disk image the instant it's connected or disconnected — no polling. Backed by SQLite (`node:sqlite`), pushed to the browser over Server-Sent Events, and reflected in the sidebar's "External Drives" section plus a connection toast.
+- **Real directory browsing**: Grid/List/Table views of your actual filesystem, breadcrumb navigation, and an Inspector wired to real `stat()` output (size, permissions, owner, timestamps). File ops — Open, Reveal in Finder, Rename, Move to Trash — all touch the real filesystem, scoped to your home directory and connected external volumes (`lib/fs/security.ts`).
+- **The File Constellation**: a React Flow radial graph of the current folder — node size log-scaled from real file size / folder child count, selection synced live with the Inspector, pan/zoom, double-click to navigate.
 
-What's still placeholder: the file table, Grid/List views, the File Constellation graph, and the Inspector's folder details — these land in Phases 2–3 (see `docs/ARCHITECTURE.md`).
+What's still placeholder: real recursive folder sizes (Constellation node sizing uses a shallow child-count proxy until then), the Storage Intelligence dashboard, Timeline, and search — these land in Phases 4–5 (see `docs/ARCHITECTURE.md`).
 
 ## Running it
 
