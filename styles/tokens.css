@@ -1,0 +1,127 @@
+/**
+ * ORBIT design tokens, ported verbatim from docs/DESIGN_SYSTEM.md §19.
+ * Do not hand-edit color/spacing/radius values here without updating that doc too.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Fonts are set in the Tailwind @theme block in app/globals.css,
+     sourced from the next/font variables app/layout.tsx defines. */
+
+  /* Foundation */
+  --background: #0B0E14;
+  --sidebar: #0E121B;
+  --surface: #111620;
+  --surface-raised: #171D29;
+  --surface-hover: #1E2635;
+  --surface-active: #252D42;
+  --surface-overlay: #111827;
+  --input: #0D1119;
+
+  /* Borders */
+  --border: #252D3B;
+  --border-strong: #394358;
+  --divider: #202735;
+
+  /* Brand */
+  --primary: #8B9AFF;
+  --primary-hover: #A4AFFF;
+  --primary-active: #7584ED;
+  --secondary: #B18CFF;
+  --accent: #5EEAD4;
+  --primary-foreground: #0B0E14;
+
+  /* Text */
+  --foreground: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-tertiary: #94A3B8;
+  --muted-foreground: #8290A6;
+  --disabled-foreground: #526078;
+
+  /* Semantic */
+  --success: #34D399;
+  --warning: #FBBF24;
+  --destructive: #FB7185;
+  --info: #60A5FA;
+  --processing: #A78BFA;
+
+  /* File types */
+  --file-folder: #60A5FA;
+  --file-document: #CBD5E1;
+  --file-code: #2DD4BF;
+  --file-image: #C084FC;
+  --file-video: #F472B6;
+  --file-audio: #818CF8;
+  --file-archive: #FBBF24;
+  --file-database: #F97316;
+  --file-system: #94A3B8;
+  --file-config: #A3E635;
+  --file-executable: #FB7185;
+
+  /* Charts */
+  --chart-1: #60A5FA;
+  --chart-2: #A78BFA;
+  --chart-3: #2DD4BF;
+  --chart-4: #FBBF24;
+  --chart-5: #F472B6;
+  --chart-6: #FB923C;
+  --chart-7: #22D3EE;
+  --chart-8: #A3E635;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* Layout */
+  --sidebar-width: 248px;
+  --sidebar-collapsed-width: 64px;
+  --inspector-width: 360px;
+  --titlebar-height: 48px;
+  --toolbar-height: 48px;
+  --statusbar-height: 32px;
+  --table-row-height: 36px;
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 450ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Elevation */
+  --shadow-sm: 0 2px 8px #00000033;
+  --shadow-md: 0 8px 24px #0000004D;
+  --shadow-lg: 0 16px 48px #00000066;
+
+  --glow-primary: 0 0 20px #8B9AFF40;
+  --glow-violet: 0 0 32px #8B5CF64D;
+
+  /* Stacking */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-toolbar: 20;
+  --z-dropdown: 40;
+  --z-overlay: 50;
+  --z-modal: 60;
+  --z-command-palette: 70;
+  --z-toast: 80;
+  --z-tooltip: 90;
+}

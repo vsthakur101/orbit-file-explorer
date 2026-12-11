@@ -1,0 +1,64 @@
+CREATE TABLE IF NOT EXISTS volumes (
+  id INTEGER PRIMARY KEY,
+  mount_path TEXT UNIQUE NOT NULL,
+  name TEXT,
+  kind TEXT, -- 'internal' | 'external' | 'network' | 'disk-image' | 'unknown'
+  total_bytes INTEGER,
+  free_bytes INTEGER,
+  connected_at TEXT,
+  disconnected_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS files (
+  id INTEGER PRIMARY KEY,
+  path TEXT UNIQUE NOT NULL,
+  parent_path TEXT,
+  name TEXT,
+  extension TEXT,
+  is_dir INTEGER NOT NULL,
+  size_bytes INTEGER,
+  allocated_bytes INTEGER,
+  created_at TEXT,
+  modified_at TEXT,
+  accessed_at TEXT,
+  volume_id INTEGER REFERENCES volumes(id)
+);
+CREATE INDEX IF NOT EXISTS idx_files_parent ON files(parent_path);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS files_fts USING fts5(
+  name, path, content='files', content_rowid='id'
+);
+
+CREATE TABLE IF NOT EXISTS tags (
+  id INTEGER PRIMARY KEY,
+  label TEXT UNIQUE,
+  color TEXT
+);
+
+CREATE TABLE IF NOT EXISTS file_tags (
+  file_id INTEGER REFERENCES files(id),
+  tag_id INTEGER REFERENCES tags(id),
+  PRIMARY KEY (file_id, tag_id)
+);
+
+CREATE TABLE IF NOT EXISTS collections (
+  id INTEGER PRIMARY KEY,
+  name TEXT,
+  rule_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS activity_events (
+  id INTEGER PRIMARY KEY,
+  file_id INTEGER REFERENCES files(id),
+  type TEXT, -- 'created' | 'modified' | 'deleted'
+  occurred_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS scan_runs (
+  id INTEGER PRIMARY KEY,
+  root_path TEXT,
+  started_at TEXT,
+  finished_at TEXT,
+  files_scanned INTEGER,
+  status TEXT -- 'running' | 'completed' | 'failed' | 'cancelled'
+);
