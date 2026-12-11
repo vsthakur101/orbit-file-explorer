@@ -1,6 +1,6 @@
 "use client";
 
-import { Info, ExternalLink, FolderSearch, Pencil, Trash2 } from "lucide-react";
+import { Info, ExternalLink, FolderSearch, Pencil, Trash2, Scan } from "lucide-react";
 import { useFileStat } from "@/lib/hooks/useFileStat";
 import { fileKindStyle } from "@/lib/fileIcons";
 import { formatBytes, formatDate } from "@/lib/format";
@@ -20,12 +20,14 @@ export function Inspector({
   onReveal,
   onRename,
   onTrash,
+  onScan,
 }: {
   selectedPath: string | null;
   onOpen: (path: string) => void;
   onReveal: (path: string) => void;
   onRename: (path: string, newName: string) => void;
   onTrash: (path: string) => void;
+  onScan: (path: string) => void;
 }) {
   const { stat, loading } = useFileStat(selectedPath);
 
@@ -108,9 +110,19 @@ export function Inspector({
             <Row label="Owner" value={stat.owner ?? "—"} />
           </div>
 
-          <div className="rounded-xl bg-background border border-dashed border-border p-3.5 text-[11.5px] text-disabled-foreground">
-            Storage breakdown and activity history arrive in Phase 4–5.
-          </div>
+          {stat.isDir ? (
+            <button
+              onClick={() => onScan(stat.path)}
+              className="flex items-center justify-center gap-1.5 text-[11.5px] font-medium bg-surface-raised border border-border text-text-secondary rounded-lg py-2 hover:bg-surface-hover hover:text-foreground transition-colors"
+            >
+              <Scan size={13} />
+              Scan &amp; Analyze Folder
+            </button>
+          ) : (
+            <div className="rounded-xl bg-background border border-dashed border-border p-3.5 text-[11.5px] text-disabled-foreground">
+              Activity history arrives in a later pass.
+            </div>
+          )}
         </>
       )}
     </div>

@@ -23,7 +23,14 @@ CREATE TABLE IF NOT EXISTS files (
   accessed_at TEXT,
   volume_id INTEGER REFERENCES volumes(id)
 );
+-- `kind` and `scan_root` were added after the CREATE TABLE above first
+-- shipped; lib/db/client.ts adds them to any pre-existing files table at
+-- startup (plain ALTER TABLE ADD COLUMN has no IF NOT EXISTS clause in
+-- SQLite, so that guard lives in JS instead of here).
+
 CREATE INDEX IF NOT EXISTS idx_files_parent ON files(parent_path);
+-- idx_files_scan_root is created in lib/db/client.ts's migrate(), after the
+-- scan_root column itself is added — this file runs before that migration.
 
 CREATE VIRTUAL TABLE IF NOT EXISTS files_fts USING fts5(
   name, path, content='files', content_rowid='id'

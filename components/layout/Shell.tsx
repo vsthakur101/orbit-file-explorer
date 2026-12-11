@@ -11,9 +11,9 @@ import { StatusBar } from "./StatusBar";
 import { DriveToast } from "@/components/ui/Toast";
 import { ExplorerView } from "@/components/explorer/ExplorerView";
 import { ConstellationView } from "@/components/constellation/ConstellationView";
+import { StorageView } from "@/components/storage/StorageView";
 import type { FsEntry } from "@/types/entry";
-
-type Section = "explorer" | "constellation";
+import type { Section } from "./Sidebar";
 
 export function Shell({ initialPath }: { initialPath: string }) {
   const { volumes, justMounted, dismissToast } = useVolumes();
@@ -42,7 +42,7 @@ export function Shell({ initialPath }: { initialPath: string }) {
             explorer.navigateTo(initialPath);
           }}
         />
-        {section === "explorer" ? (
+        {section === "explorer" && (
           <ExplorerView
             entries={explorer.entries}
             loading={explorer.loading}
@@ -51,7 +51,8 @@ export function Shell({ initialPath }: { initialPath: string }) {
             onSelect={explorer.setSelectedPath}
             onActivate={onActivate}
           />
-        ) : (
+        )}
+        {section === "constellation" && (
           <ConstellationView
             path={explorer.path}
             entries={explorer.entries}
@@ -61,12 +62,27 @@ export function Shell({ initialPath }: { initialPath: string }) {
             onActivate={onActivate}
           />
         )}
+        {section === "storage" && (
+          <StorageView
+            path={explorer.path}
+            onNavigate={(path) => {
+              setSection("explorer");
+              explorer.navigateTo(path);
+            }}
+            onReveal={(path) => explorer.revealEntry(path).catch(() => {})}
+            onTrash={(path) => explorer.trashEntry(path).catch(() => {})}
+          />
+        )}
         <Inspector
           selectedPath={explorer.selectedPath}
           onOpen={(path) => explorer.openEntry(path).catch(() => {})}
           onReveal={(path) => explorer.revealEntry(path).catch(() => {})}
           onRename={(path, newName) => explorer.renameEntry(path, newName).catch(() => {})}
           onTrash={(path) => explorer.trashEntry(path).catch(() => {})}
+          onScan={(path) => {
+            setSection("storage");
+            explorer.navigateTo(path);
+          }}
         />
       </div>
       <StatusBar volumes={volumes} />

@@ -4,13 +4,13 @@ import { Home, Folder, Share2, Database, History, Layers, HardDrive, Wifi, Disc 
 import type { Volume } from "@/types/volume";
 import { formatBytes } from "@/lib/format";
 
-type Section = "explorer" | "constellation";
+export type Section = "explorer" | "constellation" | "storage";
 
 const navItems: { label: string; icon: typeof Home; shortcut: string; section?: Section }[] = [
   { label: "Home", icon: Home, shortcut: "", section: "explorer" },
   { label: "Explorer", icon: Folder, shortcut: "⌘1", section: "explorer" },
   { label: "Constellation", icon: Share2, shortcut: "⌘2", section: "constellation" },
-  { label: "Storage", icon: Database, shortcut: "⌘3" },
+  { label: "Storage", icon: Database, shortcut: "⌘3", section: "storage" },
   { label: "Timeline", icon: History, shortcut: "⌘4" },
   { label: "Workspaces", icon: Layers, shortcut: "›" },
 ];

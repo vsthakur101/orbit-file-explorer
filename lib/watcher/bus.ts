@@ -2,7 +2,11 @@ import { EventEmitter } from "node:events";
 
 export type OrbitEvent =
   | { type: "volume-mounted"; volume: VolumeRecord }
-  | { type: "volume-unmounted"; mountPath: string };
+  | { type: "volume-unmounted"; mountPath: string }
+  | { type: "scan-started"; scanId: number; rootPath: string }
+  | { type: "scan-progress"; scanId: number; rootPath: string; filesScanned: number; currentPath: string }
+  | { type: "scan-complete"; scanId: number; rootPath: string; filesScanned: number; totalBytes: number }
+  | { type: "scan-failed"; scanId: number; rootPath: string; error: string };
 
 export interface VolumeRecord {
   mountPath: string;

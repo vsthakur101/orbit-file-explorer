@@ -23,8 +23,20 @@ function openDb(): DatabaseSync {
     "utf-8",
   );
   db.exec(schema);
+  migrate(db);
 
   return db;
+}
+
+// Plain ALTER TABLE ADD COLUMN has no IF NOT EXISTS clause in SQLite, so
+// columns added after schema.sql's CREATE TABLE first shipped are patched
+// in here, guarded by checking PRAGMA table_info first.
+function migrate(db: DatabaseSync) {
+  const columns = db.prepare("PRAGMA table_info(files)").all() as { name: string }[];
+  const existing = new Set(columns.map((c) => c.name));
+  if (!existing.has("kind")) db.exec("ALTER TABLE files ADD COLUMN kind TEXT");
+  if (!existing.has("scan_root")) db.exec("ALTER TABLE files ADD COLUMN scan_root TEXT");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_files_scan_root ON files(scan_root)");
 }
 
 export function getDb(): DatabaseSync {

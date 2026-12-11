@@ -2,16 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Volume } from "@/types/volume";
-
-type OrbitEvent =
-  | { type: "volume-mounted"; volume: Volume }
-  | { type: "volume-unmounted"; mountPath: string };
+import { subscribeToEvents } from "@/lib/events/client";
 
 /**
- * Loads the current volume list once, then keeps it live over the /api/events
- * SSE stream — which is itself fed by the /Volumes chokidar watcher. Also
- * surfaces the most recently mounted volume for a few seconds so the UI can
- * show a "drive connected" toast.
+ * Loads the current volume list once, then keeps it live over the shared
+ * /api/events SSE stream — which is itself fed by the /Volumes chokidar
+ * watcher. Also surfaces the most recently mounted volume for a few seconds
+ * so the UI can show a "drive connected" toast.
  */
 export function useVolumes() {
   const [volumes, setVolumes] = useState<Volume[]>([]);
@@ -28,11 +25,7 @@ export function useVolumes() {
       })
       .catch((err) => console.error("[orbit] failed to load volumes", err));
 
-    const source = new EventSource("/api/events");
-
-    source.onmessage = (ev) => {
-      const payload = JSON.parse(ev.data) as OrbitEvent;
-
+    const unsubscribe = subscribeToEvents((payload) => {
       if (payload.type === "volume-mounted") {
         setVolumes((prev) => {
           const withoutExisting = prev.filter((v) => v.mountPath !== payload.volume.mountPath);
@@ -46,16 +39,11 @@ export function useVolumes() {
       if (payload.type === "volume-unmounted") {
         setVolumes((prev) => prev.filter((v) => v.mountPath !== payload.mountPath));
       }
-    };
-
-    source.onerror = () => {
-      // EventSource retries automatically; nothing to do here beyond logging.
-      console.warn("[orbit] SSE connection interrupted, retrying…");
-    };
+    });
 
     return () => {
       cancelled = true;
-      source.close();
+      unsubscribe();
       if (toastTimer.current) clearTimeout(toastTimer.current);
     };
   }, []);
