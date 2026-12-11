@@ -64,17 +64,47 @@ export function CommandPalette({
   const [results, setResults] = useState<SearchResult[]>([]);
   const [collectionItems, setCollectionItems] = useState<CollectionItem[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
 
   const { mode, rest } = useMemo(() => modeFor(query), [query]);
 
+  // Accessible modal focus management (docs/DESIGN_SYSTEM.md §18): capture
+  // what had focus before opening, move focus into the dialog, and restore
+  // it on close rather than dropping focus back to <body>.
   useEffect(() => {
     if (open) {
+      previouslyFocused.current = document.activeElement as HTMLElement | null;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setQuery("");
       setResults([]);
       setCollectionItems([]);
       requestAnimationFrame(() => inputRef.current?.focus());
+    } else {
+      previouslyFocused.current?.focus();
     }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
+        'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", trap);
+    return () => window.removeEventListener("keydown", trap);
   }, [open]);
 
   useEffect(() => {
@@ -127,11 +157,15 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] bg-black/50 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] bg-black/50 backdrop-blur-sm animate-overlay-in"
       onClick={onClose}
     >
       <div
-        className="w-[560px] max-w-[90vw] rounded-2xl bg-surface-raised border border-border shadow-2xl overflow-hidden"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="w-[560px] max-w-[90vw] rounded-2xl bg-surface-raised border border-border shadow-2xl overflow-hidden animate-palette-in"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-4 py-3 border-b border-divider">

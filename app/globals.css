@@ -64,3 +64,45 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Motion catalogue (docs/DESIGN_SYSTEM.md §14.3) for the few components
+   whose entrance isn't just a hover/color transition. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-toast-in {
+  animation: toast-in var(--duration-normal) var(--ease-enter);
+}
+
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-palette-in {
+  animation: palette-in var(--duration-fast) var(--ease-emphasized);
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.animate-overlay-in {
+  animation: overlay-in var(--duration-fast) var(--ease-standard);
+}

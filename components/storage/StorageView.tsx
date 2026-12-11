@@ -119,7 +119,7 @@ export function StorageView({
         {error && <div className="text-[12px] text-destructive">{error}</div>}
         <button
           onClick={startScan}
-          className="flex items-center gap-2 text-[12.5px] font-medium bg-primary text-primary-foreground rounded-lg px-4 py-2 hover:bg-primary-hover transition-colors"
+          className="flex items-center gap-2 text-[12.5px] font-medium bg-primary text-primary-foreground rounded-lg px-4 py-2 hover:bg-primary-hover active:scale-[0.97] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)]"
         >
           <Scan size={14} />
           Scan &quot;{path.split("/").pop() || path}&quot;
@@ -172,7 +172,7 @@ export function StorageView({
         </div>
         <button
           onClick={startScan}
-          className="flex items-center gap-1.5 text-[11.5px] text-text-secondary bg-surface-raised border border-border rounded-lg px-3 py-1.5 hover:bg-surface-hover transition-colors"
+          className="flex items-center gap-1.5 text-[11.5px] text-text-secondary bg-surface-raised border border-border rounded-lg px-3 py-1.5 hover:bg-surface-hover active:scale-[0.97] transition-[background-color,transform] duration-[var(--duration-fast)] ease-[var(--ease-standard)]"
         >
           <RefreshCw size={12} />
           Rescan

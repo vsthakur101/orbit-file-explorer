@@ -5,7 +5,7 @@ import type { Volume } from "@/types/volume";
 
 export function DriveToast({ volume, onDismiss }: { volume: Volume; onDismiss: () => void }) {
   return (
-    <div className="absolute right-5 bottom-[46px] w-[300px] bg-[#2c2c2e] rounded-xl p-3.5 shadow-2xl flex gap-3 items-start animate-in fade-in slide-in-from-bottom-2 duration-200">
+    <div className="absolute right-5 bottom-[46px] w-[300px] bg-[#2c2c2e] rounded-xl p-3.5 shadow-2xl flex gap-3 items-start animate-toast-in">
       <div className="w-[30px] h-[30px] rounded-full bg-success/15 flex items-center justify-center shrink-0 mt-0.5">
         <CheckCircle2 size={16} className="text-success" />
       </div>

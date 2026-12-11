@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import { LayoutGrid, List, Table2, FolderOpen } from "lucide-react";
 import type { FsEntry } from "@/types/entry";
 import { fileKindStyle } from "@/lib/fileIcons";
@@ -30,6 +31,7 @@ export function ExplorerView({
   onActivate: (entry: FsEntry) => void;
 }) {
   const [view, setView] = useState<ViewMode>("grid");
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
@@ -42,8 +44,9 @@ export function ExplorerView({
             <button
               key={mode}
               aria-label={label}
+              aria-pressed={view === mode}
               onClick={() => setView(mode)}
-              className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${
+              className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
                 view === mode
                   ? "bg-surface-hover text-foreground"
                   : "text-muted-foreground hover:text-foreground"
@@ -55,7 +58,7 @@ export function ExplorerView({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
         {error ? (
           <div className="text-[12.5px] text-destructive px-1">{error}</div>
         ) : !loading && entries.length === 0 ? (
@@ -64,11 +67,11 @@ export function ExplorerView({
             <span className="text-[12.5px]">This folder is empty</span>
           </div>
         ) : view === "grid" ? (
-          <GridView entries={entries} selectedPath={selectedPath} onSelect={onSelect} onActivate={onActivate} />
+          <GridView entries={entries} selectedPath={selectedPath} onSelect={onSelect} onActivate={onActivate} scrollRef={scrollRef} />
         ) : view === "list" ? (
-          <ListView entries={entries} selectedPath={selectedPath} onSelect={onSelect} onActivate={onActivate} />
+          <ListView entries={entries} selectedPath={selectedPath} onSelect={onSelect} onActivate={onActivate} scrollRef={scrollRef} />
         ) : (
-          <TableView entries={entries} selectedPath={selectedPath} onSelect={onSelect} onActivate={onActivate} />
+          <TableView entries={entries} selectedPath={selectedPath} onSelect={onSelect} onActivate={onActivate} scrollRef={scrollRef} />
         )}
       </div>
     </div>
@@ -80,58 +83,141 @@ interface ViewProps {
   selectedPath: string | null;
   onSelect: (path: string) => void;
   onActivate: (entry: FsEntry) => void;
+  scrollRef: RefObject<HTMLDivElement | null>;
 }
 
-function GridView({ entries, selectedPath, onSelect, onActivate }: ViewProps) {
+// Large folders (node_modules, a messy Downloads, a photo dump) can hold
+// thousands of entries — these views only mount DOM nodes for what's on
+// screen (plus overscan) rather than the whole directory at once.
+
+const GRID_ITEM_MIN = 104;
+const GRID_GAP = 8;
+const GRID_ROW_HEIGHT = 92;
+const LIST_ROW_HEIGHT = 34;
+const TABLE_ROW_HEIGHT = 34;
+
+function useColumnCount(scrollRef: RefObject<HTMLDivElement | null>, itemMin: number, gap: number) {
+  const [columns, setColumns] = useState(1);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const update = () => {
+      const available = el.clientWidth - 32; // minus the scroll container's p-4
+      setColumns(Math.max(1, Math.floor((available + gap) / (itemMin + gap))));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [scrollRef, itemMin, gap]);
+  return columns;
+}
+
+function rowLabel(entry: FsEntry) {
+  return `${entry.name}, ${entry.isDir ? "folder" : formatBytes(entry.size)}, modified ${formatDate(entry.modifiedAt)}`;
+}
+
+function GridView({ entries, selectedPath, onSelect, onActivate, scrollRef }: ViewProps) {
+  const columns = useColumnCount(scrollRef, GRID_ITEM_MIN, GRID_GAP);
+  const rowCount = Math.ceil(entries.length / columns);
+  const rowVirtualizer = useVirtualizer({
+    count: rowCount,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => GRID_ROW_HEIGHT + GRID_GAP,
+    overscan: 4,
+  });
+
   return (
-    <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(104px, 1fr))" }}>
-      {entries.map((entry) => {
-        const { icon: Icon, color } = fileKindStyle[entry.kind];
-        const selected = entry.path === selectedPath;
+    <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}>
+      {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+        const start = virtualRow.index * columns;
+        const rowEntries = entries.slice(start, start + columns);
         return (
-          <button
-            key={entry.path}
-            onClick={() => onSelect(entry.path)}
-            onDoubleClick={() => onActivate(entry)}
-            className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl text-center transition-colors ${
-              selected ? "bg-primary/15 shadow-[inset_0_0_0_1px_rgba(139,154,255,0.5)]" : "hover:bg-surface-hover"
-            }`}
+          <div
+            key={virtualRow.key}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              transform: `translateY(${virtualRow.start}px)`,
+              display: "grid",
+              gridTemplateColumns: `repeat(${columns}, 1fr)`,
+              gap: GRID_GAP,
+            }}
           >
-            <div
-              className="w-11 h-11 rounded-lg flex items-center justify-center"
-              style={{ backgroundColor: `color-mix(in srgb, ${color} 13%, transparent)` }}
-            >
-              <Icon size={20} color={color} />
-            </div>
-            <span className="text-[11.5px] text-foreground truncate w-full leading-tight">{entry.name}</span>
-          </button>
+            {rowEntries.map((entry) => {
+              const { icon: Icon, color } = fileKindStyle[entry.kind];
+              const selected = entry.path === selectedPath;
+              return (
+                <button
+                  key={entry.path}
+                  aria-label={rowLabel(entry)}
+                  onClick={() => onSelect(entry.path)}
+                  onDoubleClick={() => onActivate(entry)}
+                  className={`flex flex-col items-center gap-1.5 p-2.5 rounded-xl text-center transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
+                    selected ? "bg-primary/15 shadow-[inset_0_0_0_1px_rgba(139,154,255,0.5)]" : "hover:bg-surface-hover"
+                  }`}
+                >
+                  <div
+                    className="w-11 h-11 rounded-lg flex items-center justify-center"
+                    style={{ backgroundColor: `color-mix(in srgb, ${color} 13%, transparent)` }}
+                  >
+                    <Icon size={20} color={color} />
+                  </div>
+                  <span aria-hidden="true" className="text-[11.5px] text-foreground truncate w-full leading-tight">
+                    {entry.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         );
       })}
     </div>
   );
 }
 
-function ListView({ entries, selectedPath, onSelect, onActivate }: ViewProps) {
+function ListView({ entries, selectedPath, onSelect, onActivate, scrollRef }: ViewProps) {
+  const rowVirtualizer = useVirtualizer({
+    count: entries.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => LIST_ROW_HEIGHT,
+    overscan: 8,
+  });
+
   return (
-    <div className="flex flex-col gap-0.5">
-      {entries.map((entry) => {
+    <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}>
+      {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+        const entry = entries[virtualRow.index];
         const { icon: Icon, color } = fileKindStyle[entry.kind];
         const selected = entry.path === selectedPath;
         return (
           <button
             key={entry.path}
+            aria-label={rowLabel(entry)}
             onClick={() => onSelect(entry.path)}
             onDoubleClick={() => onActivate(entry)}
-            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left transition-colors ${
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: LIST_ROW_HEIGHT,
+              transform: `translateY(${virtualRow.start}px)`,
+            }}
+            className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
               selected ? "bg-primary/15 shadow-[inset_0_0_0_1px_rgba(139,154,255,0.5)]" : "hover:bg-surface-hover"
             }`}
           >
             <Icon size={16} color={color} className="shrink-0" />
-            <span className="flex-1 text-[12.5px] text-foreground truncate">{entry.name}</span>
-            <span className="text-[11px] text-muted-foreground shrink-0 w-20 text-right">
+            <span aria-hidden="true" className="flex-1 text-[12.5px] text-foreground truncate">
+              {entry.name}
+            </span>
+            <span aria-hidden="true" className="text-[11px] text-muted-foreground shrink-0 w-20 text-right">
               {entry.isDir ? "" : formatBytes(entry.size)}
             </span>
-            <span className="text-[11px] text-disabled-foreground shrink-0 w-32 text-right">
+            <span aria-hidden="true" className="text-[11px] text-disabled-foreground shrink-0 w-32 text-right">
               {formatDate(entry.modifiedAt)}
             </span>
           </button>
@@ -141,45 +227,64 @@ function ListView({ entries, selectedPath, onSelect, onActivate }: ViewProps) {
   );
 }
 
-function TableView({ entries, selectedPath, onSelect, onActivate }: ViewProps) {
+function TableView({ entries, selectedPath, onSelect, onActivate, scrollRef }: ViewProps) {
+  const rowVirtualizer = useVirtualizer({
+    count: entries.length,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => TABLE_ROW_HEIGHT,
+    overscan: 8,
+  });
+
   return (
-    <table className="w-full text-[12.5px] border-collapse">
-      <thead>
-        <tr className="text-[10.5px] text-disabled-foreground uppercase tracking-wide">
-          <th className="text-left font-medium pb-2 pl-2">Name</th>
-          <th className="text-right font-medium pb-2 w-24">Size</th>
-          <th className="text-right font-medium pb-2 w-36">Modified</th>
-          <th className="text-right font-medium pb-2 pr-2 w-24">Kind</th>
-        </tr>
-      </thead>
-      <tbody>
-        {entries.map((entry) => {
-          const { icon: Icon, color } = fileKindStyle[entry.kind];
-          const selected = entry.path === selectedPath;
-          return (
-            <tr
-              key={entry.path}
-              onClick={() => onSelect(entry.path)}
-              onDoubleClick={() => onActivate(entry)}
-              className={`cursor-default transition-colors ${
-                selected ? "bg-primary/15" : "hover:bg-surface-hover"
-              }`}
-            >
-              <td className="py-1.5 pl-2 rounded-l-lg">
-                <span className="flex items-center gap-2.5 truncate">
+    <div className="w-full overflow-x-auto">
+      <div className="min-w-[480px] text-[12.5px]">
+        <div className="flex text-[10.5px] text-disabled-foreground uppercase tracking-wide pb-2 sticky top-0 bg-background z-10">
+          <span className="flex-1 min-w-[120px] text-left font-medium pl-2">Name</span>
+          <span className="text-right font-medium w-24 shrink-0">Size</span>
+          <span className="text-right font-medium w-36 shrink-0">Modified</span>
+          <span className="text-right font-medium pr-2 w-24 shrink-0">Kind</span>
+        </div>
+        <div style={{ height: rowVirtualizer.getTotalSize(), position: "relative" }}>
+          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+            const entry = entries[virtualRow.index];
+            const { icon: Icon, color } = fileKindStyle[entry.kind];
+            const selected = entry.path === selectedPath;
+            return (
+              <button
+                key={entry.path}
+                aria-label={rowLabel(entry)}
+                onClick={() => onSelect(entry.path)}
+                onDoubleClick={() => onActivate(entry)}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  height: TABLE_ROW_HEIGHT,
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+                className={`flex items-center text-left cursor-default rounded-lg transition-colors duration-[var(--duration-fast)] ease-[var(--ease-standard)] ${
+                  selected ? "bg-primary/15" : "hover:bg-surface-hover"
+                }`}
+              >
+                <span aria-hidden="true" className="flex-1 min-w-[120px] py-1.5 pl-2 flex items-center gap-2.5">
                   <Icon size={14} color={color} className="shrink-0" />
-                  <span className="truncate text-foreground">{entry.name}</span>
+                  <span className="truncate min-w-0 text-foreground">{entry.name}</span>
                 </span>
-              </td>
-              <td className="text-right text-muted-foreground">
-                {entry.isDir ? "—" : formatBytes(entry.size)}
-              </td>
-              <td className="text-right text-disabled-foreground">{formatDate(entry.modifiedAt)}</td>
-              <td className="text-right text-disabled-foreground pr-2 rounded-r-lg capitalize">{entry.kind}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+                <span aria-hidden="true" className="text-right text-muted-foreground w-24 shrink-0">
+                  {entry.isDir ? "—" : formatBytes(entry.size)}
+                </span>
+                <span aria-hidden="true" className="text-right text-disabled-foreground w-36 shrink-0">
+                  {formatDate(entry.modifiedAt)}
+                </span>
+                <span aria-hidden="true" className="text-right text-disabled-foreground pr-2 w-24 shrink-0 capitalize">
+                  {entry.kind}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
