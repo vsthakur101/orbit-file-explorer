@@ -36,6 +36,21 @@ CREATE VIRTUAL TABLE IF NOT EXISTS files_fts USING fts5(
   name, path, content='files', content_rowid='id'
 );
 
+-- files_fts is an external-content FTS5 table, so it only tracks `files`
+-- when kept in sync by triggers (SQLite doesn't do this automatically).
+-- INSERT ... ON CONFLICT DO UPDATE fires the update trigger, not insert, for
+-- a row that already existed — both are needed for the scanner's upserts.
+CREATE TRIGGER IF NOT EXISTS files_fts_ai AFTER INSERT ON files BEGIN
+  INSERT INTO files_fts(rowid, name, path) VALUES (new.id, new.name, new.path);
+END;
+CREATE TRIGGER IF NOT EXISTS files_fts_ad AFTER DELETE ON files BEGIN
+  INSERT INTO files_fts(files_fts, rowid, name, path) VALUES ('delete', old.id, old.name, old.path);
+END;
+CREATE TRIGGER IF NOT EXISTS files_fts_au AFTER UPDATE ON files BEGIN
+  INSERT INTO files_fts(files_fts, rowid, name, path) VALUES ('delete', old.id, old.name, old.path);
+  INSERT INTO files_fts(rowid, name, path) VALUES (new.id, new.name, new.path);
+END;
+
 CREATE TABLE IF NOT EXISTS tags (
   id INTEGER PRIMARY KEY,
   label TEXT UNIQUE,
@@ -60,6 +75,12 @@ CREATE TABLE IF NOT EXISTS activity_events (
   type TEXT, -- 'created' | 'modified' | 'deleted'
   occurred_at TEXT
 );
+-- `path`, `name` and `watched_path` were added after the CREATE TABLE above
+-- first shipped, so the live activity watcher can record an event without
+-- the file necessarily already existing in `files`. Both those columns and
+-- their index are added in lib/db/client.ts's migrate() — never here (see
+-- the scan_root lesson above: an index on a column schema.sql hasn't added
+-- yet fails schema.sql's own db.exec before migrate() ever runs).
 
 CREATE TABLE IF NOT EXISTS scan_runs (
   id INTEGER PRIMARY KEY,

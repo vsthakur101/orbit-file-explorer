@@ -1,6 +1,6 @@
 import { Search, Sparkles, Settings } from "lucide-react";
 
-export function TopBar() {
+export function TopBar({ onOpenSearch }: { onOpenSearch: () => void }) {
   return (
     <div className="flex items-center h-[60px] shrink-0 bg-sidebar border-b border-border px-5 gap-5">
       <div className="flex items-center gap-2.5 shrink-0">
@@ -25,13 +25,16 @@ export function TopBar() {
 
       <div className="flex-1" />
 
-      <div className="flex items-center gap-2.5 bg-[var(--input)] border border-border rounded-full px-3.5 py-2 w-[300px] shrink-0">
+      <button
+        onClick={onOpenSearch}
+        className="flex items-center gap-2.5 bg-[var(--input)] border border-border rounded-full px-3.5 py-2 w-[300px] shrink-0 hover:bg-surface-hover transition-colors text-left"
+      >
         <Search size={14} className="text-muted-foreground" />
         <span className="flex-1 text-[12.5px] text-disabled-foreground">Search files, folders, tags...</span>
         <span className="font-mono text-[10.5px] text-muted-foreground bg-surface-raised border border-border rounded px-1.5 py-0.5">
           ⌘K
         </span>
-      </div>
+      </button>
 
       <button
         aria-label="AI assistant"

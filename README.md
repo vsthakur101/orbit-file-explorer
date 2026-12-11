@@ -4,7 +4,7 @@
 
 A macOS file explorer web app. See [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) for the visual design system and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the technical plan and build phases.
 
-## Status: Phase 4 — Storage Intelligence
+## Status: Phase 5 — Search, Collections, Timeline
 
 What's real:
 
@@ -13,8 +13,10 @@ What's real:
 - **Real directory browsing**: Grid/List/Table views of your actual filesystem, breadcrumb navigation, and an Inspector wired to real `stat()` output (size, permissions, owner, timestamps). File ops — Open, Reveal in Finder, Rename, Move to Trash — all touch the real filesystem, scoped to your home directory and connected external volumes (`lib/fs/security.ts`).
 - **The File Constellation**: a React Flow radial graph of the current folder — node size log-scaled from real file size / folder child count, selection synced live with the Inspector, pan/zoom, double-click to navigate.
 - **Storage Intelligence**: a real recursive scan (triggered from the sidebar's "Storage" section or the Inspector's "Scan & Analyze Folder" button) with live progress over SSE, written to SQLite, then summarized into a by-kind donut, a largest-folders bar chart, a click-to-drill-down treemap, developer-cache ("reclaimable") detection, and same-size duplicate-file candidates — all ECharts, all from one real scan. Historical charts (growth over time, activity heatmap) are intentionally left as an honest placeholder rather than built on fabricated data, per `docs/DESIGN_SYSTEM.md` §13.
+- **Command Palette (⌘K)**: real full-text search (SQLite FTS5) over everything you've scanned, `>` to run a real app command (switch section, go home, scan, reveal), `/` to navigate to a path, and `#` to query a small set of real, SQL-computed **Smart Collections** (large files, recently modified, developer caches, duplicate candidates) — no saved/arbitrary rule builder yet, and `@` (tags) is an honest "not set up yet" placeholder since there's no tagging UI.
+- **Timeline**: a real, non-recursive `chokidar` watcher on whichever folder is open, logging genuine create/modify/delete events live over SSE as they happen, plus a "recently modified" panel built from real `modified_at` timestamps already captured by your scans — nothing here is invented history, per the same no-fabrication rule as Storage Intelligence.
 
-What's still placeholder: Timeline and search — these land in Phase 5 (see `docs/ARCHITECTURE.md`).
+What's still placeholder: Smart Collections' rule builder (the four collections are fixed, not user-defined), tags, and Workspaces — see `docs/ARCHITECTURE.md` Phase 6.
 
 ## Running it
 

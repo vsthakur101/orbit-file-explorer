@@ -32,11 +32,18 @@ function openDb(): DatabaseSync {
 // columns added after schema.sql's CREATE TABLE first shipped are patched
 // in here, guarded by checking PRAGMA table_info first.
 function migrate(db: DatabaseSync) {
-  const columns = db.prepare("PRAGMA table_info(files)").all() as { name: string }[];
-  const existing = new Set(columns.map((c) => c.name));
-  if (!existing.has("kind")) db.exec("ALTER TABLE files ADD COLUMN kind TEXT");
-  if (!existing.has("scan_root")) db.exec("ALTER TABLE files ADD COLUMN scan_root TEXT");
+  const fileColumns = db.prepare("PRAGMA table_info(files)").all() as { name: string }[];
+  const existingFileCols = new Set(fileColumns.map((c) => c.name));
+  if (!existingFileCols.has("kind")) db.exec("ALTER TABLE files ADD COLUMN kind TEXT");
+  if (!existingFileCols.has("scan_root")) db.exec("ALTER TABLE files ADD COLUMN scan_root TEXT");
   db.exec("CREATE INDEX IF NOT EXISTS idx_files_scan_root ON files(scan_root)");
+
+  const activityColumns = db.prepare("PRAGMA table_info(activity_events)").all() as { name: string }[];
+  const existingActivityCols = new Set(activityColumns.map((c) => c.name));
+  if (!existingActivityCols.has("path")) db.exec("ALTER TABLE activity_events ADD COLUMN path TEXT");
+  if (!existingActivityCols.has("name")) db.exec("ALTER TABLE activity_events ADD COLUMN name TEXT");
+  if (!existingActivityCols.has("watched_path")) db.exec("ALTER TABLE activity_events ADD COLUMN watched_path TEXT");
+  db.exec("CREATE INDEX IF NOT EXISTS idx_activity_watched_path ON activity_events(watched_path)");
 }
 
 export function getDb(): DatabaseSync {

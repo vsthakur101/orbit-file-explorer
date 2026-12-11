@@ -6,7 +6,15 @@ export type OrbitEvent =
   | { type: "scan-started"; scanId: number; rootPath: string }
   | { type: "scan-progress"; scanId: number; rootPath: string; filesScanned: number; currentPath: string }
   | { type: "scan-complete"; scanId: number; rootPath: string; filesScanned: number; totalBytes: number }
-  | { type: "scan-failed"; scanId: number; rootPath: string; error: string };
+  | { type: "scan-failed"; scanId: number; rootPath: string; error: string }
+  | {
+      type: "fs-activity";
+      watchedPath: string;
+      eventType: "created" | "modified" | "deleted";
+      path: string;
+      name: string;
+      occurredAt: string;
+    };
 
 export interface VolumeRecord {
   mountPath: string;

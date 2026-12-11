@@ -2,8 +2,9 @@ import { getDb } from "@/lib/db/client";
 import type { FileKind } from "@/lib/fs/classify";
 
 // Common developer-cache / build-output directory names — real, bounded
-// name matching rather than any fabricated heuristic.
-const CACHE_DIR_NAMES = [
+// name matching rather than any fabricated heuristic. Exported for reuse by
+// the "Developer caches" smart collection (app/api/collections).
+export const CACHE_DIR_NAMES = [
   "node_modules", ".cache", "__pycache__", ".venv", "venv", "dist", "build",
   ".next", "Pods", "DerivedData", ".gradle", "target", ".pytest_cache",
   ".turbo", ".parcel-cache", "coverage", ".nuxt", ".pnpm-store",
