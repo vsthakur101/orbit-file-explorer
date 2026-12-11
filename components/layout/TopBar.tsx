@@ -1,6 +1,12 @@
 import { Search, Sparkles, Settings } from "lucide-react";
 
-export function TopBar({ onOpenSearch }: { onOpenSearch: () => void }) {
+export function TopBar({
+  onOpenSearch,
+  onOpenSettings,
+}: {
+  onOpenSearch: () => void;
+  onOpenSettings: () => void;
+}) {
   return (
     <div className="flex items-center h-[60px] shrink-0 bg-sidebar border-b border-border px-5 gap-5">
       <div className="flex items-center gap-2.5 shrink-0">
@@ -37,14 +43,18 @@ export function TopBar({ onOpenSearch }: { onOpenSearch: () => void }) {
       </button>
 
       <button
-        aria-label="AI assistant"
-        className="w-8 h-8 rounded-[9px] bg-surface-raised border border-border flex items-center justify-center shrink-0 text-secondary hover:bg-surface-hover transition-colors"
+        aria-label="AI assistant — not available in this build"
+        aria-disabled="true"
+        title="AI assistant — not available in this build"
+        disabled
+        className="w-8 h-8 rounded-[9px] bg-surface-raised border border-border flex items-center justify-center shrink-0 text-disabled-foreground cursor-not-allowed opacity-50"
       >
         <Sparkles size={15} />
       </button>
       <button
         aria-label="Settings"
-        className="w-8 h-8 rounded-[9px] bg-surface-raised border border-border flex items-center justify-center shrink-0 text-text-tertiary hover:bg-surface-hover transition-colors"
+        onClick={onOpenSettings}
+        className="w-8 h-8 rounded-[9px] bg-surface-raised border border-border flex items-center justify-center shrink-0 text-text-tertiary hover:bg-surface-hover active:scale-[0.97] transition-[background-color,transform] duration-[var(--duration-fast)]"
       >
         <Settings size={15} />
       </button>

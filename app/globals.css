@@ -65,6 +65,15 @@ body {
   }
 }
 
+/* Manual override from Settings, independent of the OS-level media query above. */
+.orbit-reduce-motion *,
+.orbit-reduce-motion *::before,
+.orbit-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Motion catalogue (docs/DESIGN_SYSTEM.md §14.3) for the few components
    whose entrance isn't just a hover/color transition. */
 @keyframes toast-in {

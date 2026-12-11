@@ -13,17 +13,42 @@ import { ExplorerView } from "@/components/explorer/ExplorerView";
 import { ConstellationView } from "@/components/constellation/ConstellationView";
 import { StorageView } from "@/components/storage/StorageView";
 import { TimelineView } from "@/components/timeline/TimelineView";
+import { WorkspacesView } from "@/components/workspaces/WorkspacesView";
 import { CommandPalette } from "@/components/palette/CommandPalette";
+import { SettingsPanel } from "@/components/settings/SettingsPanel";
 import type { FsEntry } from "@/types/entry";
 import type { Section } from "./Sidebar";
 
-const SECTION_SHORTCUTS: Record<string, Section> = { "1": "explorer", "2": "constellation", "3": "storage", "4": "timeline" };
+const SECTION_SHORTCUTS: Record<string, Section> = {
+  "1": "explorer",
+  "2": "constellation",
+  "3": "storage",
+  "4": "timeline",
+  "5": "workspaces",
+};
 
 export function Shell({ initialPath }: { initialPath: string }) {
   const { volumes, justMounted, dismissToast } = useVolumes();
   const explorer = useExplorer(initialPath);
   const [section, setSection] = useState<Section>("explorer");
+  // Tracks the last non-"workspaces" section, so "Save current location" from
+  // the Workspaces panel saves the view you came from, not "workspaces" itself.
+  const [lastContentSection, setLastContentSection] = useState<Section>("explorer");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  const selectSection = useCallback((next: Section) => {
+    setSection(next);
+    if (next !== "workspaces") setLastContentSection(next);
+  }, []);
+
+  const openLocation = useCallback(
+    (path: string, targetSection: Section) => {
+      selectSection(targetSection);
+      explorer.navigateTo(path);
+    },
+    [explorer, selectSection],
+  );
 
   const onActivate = (entry: FsEntry) => {
     if (entry.isDir) {
@@ -34,26 +59,26 @@ export function Shell({ initialPath }: { initialPath: string }) {
   };
 
   const goHome = useCallback(() => {
-    setSection("explorer");
+    selectSection("explorer");
     explorer.navigateTo(initialPath);
-  }, [explorer, initialPath]);
+  }, [explorer, initialPath, selectSection]);
 
   const scanPath = useCallback(
     (path: string) => {
-      setSection("storage");
+      selectSection("storage");
       explorer.navigateTo(path);
     },
-    [explorer],
+    [explorer, selectSection],
   );
 
   const selectInContext = useCallback(
     async (filePath: string) => {
-      setSection("explorer");
+      selectSection("explorer");
       const parent = filePath.split("/").slice(0, -1).join("/") || "/";
       await explorer.navigateTo(parent);
       explorer.setSelectedPath(filePath);
     },
-    [explorer],
+    [explorer, selectSection],
   );
 
   useEffect(() => {
@@ -65,21 +90,32 @@ export function Shell({ initialPath }: { initialPath: string }) {
         setPaletteOpen((o) => !o);
         return;
       }
+      if (e.key === ",") {
+        e.preventDefault();
+        setSettingsOpen((o) => !o);
+        return;
+      }
       if (SECTION_SHORTCUTS[e.key]) {
         e.preventDefault();
-        setSection(SECTION_SHORTCUTS[e.key]);
+        selectSection(SECTION_SHORTCUTS[e.key]);
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [selectSection]);
 
   return (
     <div className="relative w-full h-full flex flex-col bg-background text-foreground overflow-hidden">
-      <TopBar onOpenSearch={() => setPaletteOpen(true)} />
+      <TopBar onOpenSearch={() => setPaletteOpen(true)} onOpenSettings={() => setSettingsOpen(true)} />
       <Toolbar path={explorer.path} onNavigate={explorer.navigateTo} onNavigateUp={explorer.navigateUp} />
       <div className="flex flex-1 min-h-0 items-stretch">
-        <Sidebar volumes={volumes} activeSection={section} onSelectSection={setSection} onGoHome={goHome} />
+        <Sidebar
+          volumes={volumes}
+          activeSection={section}
+          onSelectSection={selectSection}
+          onGoHome={goHome}
+          onNavigate={(path) => openLocation(path, "explorer")}
+        />
         {section === "explorer" && (
           <ExplorerView
             entries={explorer.entries}
@@ -104,7 +140,7 @@ export function Shell({ initialPath }: { initialPath: string }) {
           <StorageView
             path={explorer.path}
             onNavigate={(path) => {
-              setSection("explorer");
+              selectSection("explorer");
               explorer.navigateTo(path);
             }}
             onReveal={(path) => explorer.revealEntry(path).catch(() => {})}
@@ -116,10 +152,13 @@ export function Shell({ initialPath }: { initialPath: string }) {
             path={explorer.path}
             onSelect={(path) => void selectInContext(path)}
             onNavigate={(path) => {
-              setSection("explorer");
+              selectSection("explorer");
               explorer.navigateTo(path);
             }}
           />
+        )}
+        {section === "workspaces" && (
+          <WorkspacesView currentPath={explorer.path} currentSection={lastContentSection} onOpen={openLocation} />
         )}
         <Inspector
           selectedPath={explorer.selectedPath}
@@ -137,15 +176,16 @@ export function Shell({ initialPath }: { initialPath: string }) {
         onClose={() => setPaletteOpen(false)}
         currentPath={explorer.path}
         onNavigate={(path) => {
-          setSection("explorer");
+          selectSection("explorer");
           explorer.navigateTo(path);
         }}
         onSelect={(path) => void selectInContext(path)}
-        onSwitchSection={setSection}
+        onSwitchSection={selectSection}
         onGoHome={goHome}
         onRescan={scanPath}
         onReveal={(path) => explorer.revealEntry(path).catch(() => {})}
       />
+      <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

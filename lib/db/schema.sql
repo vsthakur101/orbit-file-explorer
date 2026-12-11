@@ -82,6 +82,14 @@ CREATE TABLE IF NOT EXISTS activity_events (
 -- the scan_root lesson above: an index on a column schema.sql hasn't added
 -- yet fails schema.sql's own db.exec before migrate() ever runs).
 
+CREATE TABLE IF NOT EXISTS workspaces (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  path TEXT NOT NULL,
+  section TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS scan_runs (
   id INTEGER PRIMARY KEY,
   root_path TEXT,

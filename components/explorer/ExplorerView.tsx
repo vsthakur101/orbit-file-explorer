@@ -6,6 +6,7 @@ import { LayoutGrid, List, Table2, FolderOpen } from "lucide-react";
 import type { FsEntry } from "@/types/entry";
 import { fileKindStyle } from "@/lib/fileIcons";
 import { formatBytes, formatDate } from "@/lib/format";
+import { loadSettings } from "@/lib/settings";
 
 type ViewMode = "grid" | "list" | "table";
 
@@ -32,6 +33,15 @@ export function ExplorerView({
 }) {
   const [view, setView] = useState<ViewMode>("grid");
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const saved = loadSettings().defaultView;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (saved !== "grid") setView(saved);
+    // Only on mount — this seeds the initial view from Settings without
+    // fighting the user's own clicks on the Grid/List/Table toggle after.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="flex-1 min-w-0 flex flex-col overflow-hidden">

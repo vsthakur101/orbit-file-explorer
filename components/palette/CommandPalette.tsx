@@ -128,6 +128,7 @@ export function CommandPalette({
       { label: "Go to Constellation", icon: Share2, run: () => onSwitchSection("constellation") },
       { label: "Go to Storage", icon: Database, run: () => onSwitchSection("storage") },
       { label: "Go to Timeline", icon: History, run: () => onSwitchSection("timeline") },
+      { label: "Go to Workspaces", icon: Layers, run: () => onSwitchSection("workspaces") },
       { label: "Go Home", icon: Home, run: onGoHome },
       { label: "Scan & analyze current folder", icon: ScanLine, run: () => onRescan(currentPath) },
       { label: "Reveal current folder in Finder", icon: FolderSearch, run: () => onReveal(currentPath) },

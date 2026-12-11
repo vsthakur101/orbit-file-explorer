@@ -4,7 +4,7 @@ import { Home, Folder, Share2, Database, History, Layers, HardDrive, Wifi, Disc 
 import type { Volume } from "@/types/volume";
 import { formatBytes } from "@/lib/format";
 
-export type Section = "explorer" | "constellation" | "storage" | "timeline";
+export type Section = "explorer" | "constellation" | "storage" | "timeline" | "workspaces";
 
 const navItems: { label: string; icon: typeof Home; shortcut: string; section?: Section }[] = [
   { label: "Home", icon: Home, shortcut: "", section: "explorer" },
@@ -12,7 +12,7 @@ const navItems: { label: string; icon: typeof Home; shortcut: string; section?: 
   { label: "Constellation", icon: Share2, shortcut: "⌘2", section: "constellation" },
   { label: "Storage", icon: Database, shortcut: "⌘3", section: "storage" },
   { label: "Timeline", icon: History, shortcut: "⌘4", section: "timeline" },
-  { label: "Workspaces", icon: Layers, shortcut: "›" },
+  { label: "Workspaces", icon: Layers, shortcut: "⌘5", section: "workspaces" },
 ];
 
 function volumeIcon(kind: Volume["kind"]) {
@@ -26,11 +26,13 @@ export function Sidebar({
   activeSection,
   onSelectSection,
   onGoHome,
+  onNavigate,
 }: {
   volumes: Volume[];
   activeSection: Section;
   onSelectSection: (section: Section) => void;
   onGoHome: () => void;
+  onNavigate: (path: string) => void;
 }) {
   const internal = volumes.filter((v) => v.kind === "internal");
   const external = volumes.filter((v) => v.kind !== "internal");
@@ -76,7 +78,11 @@ export function Sidebar({
           LOCATIONS
         </div>
         {boot ? (
-          <div className="rounded-lg bg-surface border border-divider px-2.5 py-2">
+          <button
+            onClick={onGoHome}
+            title="Go to your home folder — the rest of this volume isn't accessible"
+            className="w-full text-left rounded-lg bg-surface border border-divider px-2.5 py-2 hover:bg-surface-hover hover:border-border-strong transition-colors duration-[var(--duration-fast)]"
+          >
             <div className="flex items-center gap-2 text-[12.5px] font-medium">
               <HardDrive size={15} className="text-muted-foreground" />
               {boot.name ?? "Macintosh HD"}
@@ -95,7 +101,7 @@ export function Sidebar({
                 </div>
               </>
             )}
-          </div>
+          </button>
         ) : (
           <div className="px-2.5 text-[11.5px] text-disabled-foreground">Loading…</div>
         )}
@@ -117,14 +123,16 @@ export function Sidebar({
             {external.map((v) => {
               const Icon = volumeIcon(v.kind);
               return (
-                <div
+                <button
                   key={v.mountPath}
-                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-text-secondary"
+                  onClick={() => onNavigate(v.mountPath)}
+                  title={`Browse ${v.name ?? v.mountPath}`}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] text-text-secondary text-left hover:bg-surface-hover hover:text-foreground transition-colors duration-[var(--duration-fast)]"
                 >
                   <Icon size={16} className="shrink-0" />
                   <span className="flex-1 truncate">{v.name ?? v.mountPath}</span>
                   <span className="text-[10px] text-disabled-foreground">{formatBytes(v.totalBytes)}</span>
-                </div>
+                </button>
               );
             })}
           </div>

@@ -92,7 +92,7 @@ export function ConstellationView({
             fitView
             fitViewOptions={{ padding: 0.3 }}
             minZoom={0.2}
-            maxZoom={1.5}
+            maxZoom={3}
             zoomOnDoubleClick={false}
             nodesConnectable={false}
             elementsSelectable
